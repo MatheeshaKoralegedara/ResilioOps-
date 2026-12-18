@@ -57,6 +57,6 @@ Forward the ports, then open the address in your Windows browser:
 
 ```bash
 kubectl port-forward -n monitoring svc/kube-stack-grafana 3000:80                         # http://localhost:3000
-kubectl port-forward -n monitoring svc/kube-stack-kube-prome-prometheus 9090:9090         # http://localhost:9090
-kubectl port-forward -n monitoring svc/kube-stack-kube-prome-alertmanager 9093:9093       # http://localhost:9093
+kubectl port-forward -n monitoring svc/kube-stack-kube-prometheus-prometheus 9090:9090     # http://localhost:9090
+kubectl port-forward -n monitoring svc/kube-stack-kube-prometheus-alertmanager 9093:9093   # http://localhost:9093
 ```
