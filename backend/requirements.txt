@@ -1,4 +1,5 @@
-flask
-psycopg2-binary
-redis
-prometheus_flask-exporter
+flask==3.1.3
+gunicorn==27.0.1
+prometheus-flask-exporter==0.23.2
+psycopg[binary,pool]==3.3.10
+redis==8.2.1
