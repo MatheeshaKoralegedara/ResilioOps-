@@ -38,9 +38,9 @@ curl http://localhost:5000/
 ## Run on Kubernetes (kind)
 
 ```bash
-# Build the image and load it into kind
-docker build -t matheesha7/resilioops-backend:4.0 ./backend
-kind load docker-image matheesha7/resilioops-backend:4.0
+# Build and publish the image (the cluster pulls it from Docker Hub)
+docker build -t mathdev7/resilioops-backend:4.0 ./backend
+docker push mathdev7/resilioops-backend:4.0
 
 # Namespace and database credentials (from your .env, never committed)
 kubectl apply -f kubernetes/namespace.yaml

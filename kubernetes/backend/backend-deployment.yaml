@@ -24,7 +24,7 @@ spec:
 
       containers:
         - name: backend
-          image: matheesha7/resilioops-backend:4.0
+          image: mathdev7/resilioops-backend:4.0
           imagePullPolicy: IfNotPresent
 
           ports:

@@ -19,19 +19,34 @@ kubectl create secret generic alertmanager-discord -n monitoring \
   --from-literal=webhook-url='https://discord.com/api/webhooks/...'
 ```
 
-## 3. Install the stack
+## 3. Load the Discord routing
+
+```bash
+kubectl apply -f alertmanager-discord-config.yaml
+```
+
+This `AlertmanagerConfig` holds the routes and the Discord receiver. The Prometheus
+operator reads the webhook URL from the Secret in step 2.
+
+## 4. Install the stack
 
 ```bash
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm repo update
 helm upgrade --install kube-stack prometheus-community/kube-prometheus-stack \
-  --namespace monitoring -f ../alerts/alertmanager-config.yaml
+  --namespace monitoring --version 86.1.0 -f ../alerts/alertmanager-config.yaml
 ```
 
 The release name must stay `kube-stack`: Prometheus only loads ServiceMonitors and
 rules labelled `release: kube-stack`.
 
-## 4. Scrape the backend and load the alerts
+If alerts keep using an old config, check the operator's log:
+
+```bash
+kubectl logs -n monitoring deploy/kube-stack-kube-prometheus-operator | grep -i error | tail -5
+```
+
+## 5. Scrape the backend and load the alerts
 
 ```bash
 kubectl apply -f backend-servicemonitor.yaml -f backend-alerts.yaml
@@ -45,7 +60,7 @@ kubectl get pods -n monitoring
 | DeploymentUnavailable | Any deployment in `resilioops` has had no ready pods for 1 minute |
 | HighCPUUsage / HighMemoryUsage | A container uses over 80% of its limit for 2 minutes |
 
-## 5. Open the dashboards
+## 6. Open the dashboards
 
 Get the Grafana password (user `admin`):
 
