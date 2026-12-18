@@ -1,4 +1,9 @@
+# Helm values for kube-prometheus-stack. The Discord webhook URL is read from
+# the alertmanager-discord Secret (see monitoring/README.md). Never put it here.
 alertmanager:
+  alertmanagerSpec:
+    secrets:
+      - alertmanager-discord
   config:
     global:
       resolve_timeout: 5m
@@ -8,10 +13,16 @@ alertmanager:
       group_interval: 5m
       repeat_interval: 12h
       receiver: 'discord-notifications'
+      routes:
+      # Watchdog always fires by design, so keep it out of Discord.
+      - receiver: 'null'
+        matchers:
+        - alertname = "Watchdog"
     receivers:
+    - name: 'null'
     - name: 'discord-notifications'
       discord_configs:
-      - webhook_url: 'https://discordapp.com/api/webhooks/1510889381668589638/F0CqKvFW8G3KHRp9M34lKKmW8T3swFV0Ba29MyvNKEGh8PtlKfkc7ydL3aq8F1jGdN2J'
+      - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
         send_resolved: true
         title: '🚨 [{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
         message: |-
