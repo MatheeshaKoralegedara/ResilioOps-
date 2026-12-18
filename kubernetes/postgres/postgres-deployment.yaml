@@ -8,6 +8,10 @@ metadata:
 spec:
   replicas: 1
 
+  # Two PostgreSQL pods must never share the same data directory.
+  strategy:
+    type: Recreate
+
   selector:
     matchLabels:
       app: postgres
@@ -25,15 +29,30 @@ spec:
           ports:
             - containerPort: 5432
 
+          envFrom:
+            - secretRef:
+                name: postgres-credentials
+
           env:
-            - name: POSTGRES_USER
-              value: postgres
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
 
-            - name: POSTGRES_PASSWORD
-              value: mk1234
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            periodSeconds: 5
+            timeoutSeconds: 3
 
-            - name: POSTGRES_DB
-              value: resilioops_db
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
 
           volumeMounts:
             - name: postgres-data
@@ -41,4 +60,5 @@ spec:
 
       volumes:
         - name: postgres-data
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: postgres-data
