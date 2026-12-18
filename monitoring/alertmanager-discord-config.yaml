@@ -1,0 +1,34 @@
+# Alertmanager routing and the Discord receiver. The webhook URL is read by the
+# Prometheus operator from the alertmanager-discord Secret, so it never sits in git.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: discord
+  namespace: monitoring
+spec:
+  route:
+    receiver: discord-notifications
+    groupBy: ['alertname', 'cluster', 'service']
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 12h
+    routes:
+      # Watchdog always fires by design, so keep it out of Discord.
+      - receiver: 'null'
+        matchers:
+          - name: alertname
+            value: Watchdog
+            matchType: '='
+  receivers:
+    - name: 'null'
+    - name: discord-notifications
+      discordConfigs:
+        - apiURL:
+            name: alertmanager-discord
+            key: webhook-url
+          sendResolved: true
+          title: '🚨 [{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
+          message: |-
+            **Alert:** {{ .CommonAnnotations.summary }}
+            **Severity:** {{ .CommonLabels.severity }}
+            **Description:** {{ .CommonAnnotations.description }}
