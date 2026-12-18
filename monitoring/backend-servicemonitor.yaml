@@ -4,6 +4,8 @@ kind: ServiceMonitor
 metadata:
   name: backend-monitor
   namespace: monitoring
+  labels:
+    release: kube-stack  # Required: Prometheus ignores monitors without it
 
 spec:
   selector:

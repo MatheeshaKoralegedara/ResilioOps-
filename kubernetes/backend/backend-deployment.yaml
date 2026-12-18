@@ -18,9 +18,14 @@ spec:
         app: backend
 
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+
       containers:
         - name: backend
-          image: matheesha7/resilioops-backend:3.0
+          image: matheesha7/resilioops-backend:4.0
+          imagePullPolicy: IfNotPresent
 
           ports:
             - containerPort: 5000
@@ -30,19 +35,39 @@ spec:
               value: postgres
 
             - name: REDIS_HOST
-              value: redis  
+              value: redis
 
+          # POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB (see README)
+          envFrom:
+            - secretRef:
+                name: postgres-credentials
+
+          # Only restarts the pod when the process itself is stuck.
           livenessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: 5000
             initialDelaySeconds: 5
             periodSeconds: 10
+            timeoutSeconds: 3
+
+          # Stops sending traffic while PostgreSQL is unreachable.
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 5000
+            periodSeconds: 5
+            timeoutSeconds: 5
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
 
           resources:
             requests:
               memory: "128Mi"
               cpu: "100m"
-            limits:      
+            limits:
               memory: "256Mi"
               cpu: "200m"

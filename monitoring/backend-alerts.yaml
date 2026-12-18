@@ -5,34 +5,59 @@ metadata:
   namespace: monitoring
   labels:
     role: alert-rules
-    release: kube-stack  # 👈 Critical for Helm chart discovery
+    release: kube-stack  # Required: Prometheus ignores rules without it
 spec:
   groups:
     - name: backend.rules
       rules:
+        # absent() also covers the case where every pod is gone.
         - alert: BackendDown
-          expr: up{job=~".*backend.*"} == 0
-          for: 10s       # 👈 Lowered to catch quick testing events
+          expr: absent(up{job="backend", namespace="resilioops"} == 1)
+          for: 30s
+          labels:
+            severity: critical
+            service: backend
+          annotations:
+            summary: Backend is down
+            description: No backend pod has been reachable for 30 seconds.
+
+        - alert: BackendPodDown
+          expr: up{job="backend", namespace="resilioops"} == 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: A backend pod is down
+            description: Pod {{ $labels.pod }} has been unreachable for 1 minute.
+
+        # Catches PostgreSQL and Redis, and a backend that runs but is not ready.
+        - alert: DeploymentUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="resilioops"} == 0
+          for: 1m
           labels:
             severity: critical
           annotations:
-            summary: Backend is down
-            description: Backend has been unavailable for 10 seconds.
+            summary: "{{ $labels.deployment }} has no available pods"
+            description: Deployment {{ $labels.deployment }} has been unavailable for 1 minute.
 
         - alert: HighCPUUsage
-          expr: rate(container_cpu_usage_seconds_total{namespace="resilioops"}[5m]) > 0.5
+          expr: |
+            sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{namespace="resilioops", container!=""}[5m]))
+              / sum by (namespace, pod, container) (kube_pod_container_resource_limits{namespace="resilioops", resource="cpu"}) > 0.8
           for: 2m
           labels:
             severity: warning
           annotations:
             summary: High CPU usage
-            description: CPU usage above threshold.
+            description: "{{ $labels.pod }} is using {{ $value | humanizePercentage }} of its CPU limit."
 
         - alert: HighMemoryUsage
-          expr: container_memory_working_set_bytes{namespace="resilioops"} > 200000000
+          expr: |
+            sum by (namespace, pod, container) (container_memory_working_set_bytes{namespace="resilioops", container!=""})
+              / sum by (namespace, pod, container) (kube_pod_container_resource_limits{namespace="resilioops", resource="memory"}) > 0.8
           for: 2m
           labels:
             severity: warning
           annotations:
             summary: High memory usage
-            description: Memory usage exceeded 200MB.
+            description: "{{ $labels.pod }} is using {{ $value | humanizePercentage }} of its memory limit."
