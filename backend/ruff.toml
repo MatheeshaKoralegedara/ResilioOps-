@@ -1,0 +1,10 @@
+target-version = "py311"
+line-length = 100
+
+[lint]
+# pycodestyle, pyflakes, import order, bugbear, modern syntax
+select = ["E", "W", "F", "I", "B", "UP"]
+
+[lint.per-file-ignores]
+# conftest sets environment variables before importing the app
+"tests/conftest.py" = ["E402"]
