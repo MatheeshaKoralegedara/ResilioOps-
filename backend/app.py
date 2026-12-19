@@ -28,9 +28,7 @@ metrics = PrometheusMetrics(app)
 def prepare_connection(conn):
     """Make sure the schema exists on every new database connection."""
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (SCHEMA_LOCK_ID,))
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS visitors (id SERIAL PRIMARY KEY, message TEXT)"
-    )
+    conn.execute("CREATE TABLE IF NOT EXISTS visitors (id SERIAL PRIMARY KEY, message TEXT)")
     conn.commit()
 
 
@@ -39,6 +37,7 @@ def prepare_connection(conn):
 db_pool = ConnectionPool(
     kwargs={
         "host": os.getenv("DB_HOST", "postgres"),
+        "port": int(os.getenv("DB_PORT", "5432")),
         "dbname": os.environ["POSTGRES_DB"],
         "user": os.environ["POSTGRES_USER"],
         "password": os.environ["POSTGRES_PASSWORD"],
@@ -60,7 +59,7 @@ class Cache:
     def __init__(self):
         self.client = redis.Redis(
             host=os.getenv("REDIS_HOST", "redis"),
-            port=6379,
+            port=int(os.getenv("REDIS_PORT", "6379")),
             decode_responses=True,
             socket_connect_timeout=1,
             socket_timeout=1,
@@ -81,8 +80,9 @@ class Cache:
         except redis.RedisError as exc:
             with self._lock:
                 self._skip_until = time.monotonic() + REDIS_COOLDOWN_SECONDS
-            log.warning("Redis %s failed, skipping cache for %ss: %s",
-                        action, REDIS_COOLDOWN_SECONDS, exc)
+            log.warning(
+                "Redis %s failed, skipping cache for %ss: %s", action, REDIS_COOLDOWN_SECONDS, exc
+            )
             return None
 
     def get(self, key):
@@ -108,9 +108,7 @@ def home():
         return jsonify({"source": "redis-cache", "message": cached})
 
     with db_pool.connection() as conn:
-        conn.execute(
-            "INSERT INTO visitors (message) VALUES ('ResilioOps Visitor Connected')"
-        )
+        conn.execute("INSERT INTO visitors (message) VALUES ('ResilioOps Visitor Connected')")
         count = conn.execute("SELECT COUNT(*) FROM visitors").fetchone()[0]
 
     message = f"Visitor count: {count}"
