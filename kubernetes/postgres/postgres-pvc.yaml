@@ -4,6 +4,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: postgres-data
   namespace: resilioops
+  annotations:
+    # Never let Argo CD delete the database volume, even if this file is removed.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 
 spec:
   accessModes:

@@ -1,0 +1,41 @@
+# Argo CD keeps the cluster in sync with the main branch of this repository.
+# Install Argo CD first (see argocd/README.md), then: kubectl apply -f argocd/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: resilioops
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MatheeshaKoralegedara/ResilioOps-.git
+    targetRevision: main
+    path: kubernetes
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: resilioops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: resilioops-monitoring
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MatheeshaKoralegedara/ResilioOps-.git
+    targetRevision: main
+    path: monitoring
+    directory:
+      include: '*.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

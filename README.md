@@ -10,7 +10,8 @@ and chaos engineering.
 |---|---|
 | Kubernetes deployment | Done |
 | Monitoring and Discord alerts | Done ([monitoring/README.md](monitoring/README.md)) |
-| CI/CD | Builds and pushes the image; tests and deployment planned |
+| CI/CD | Lint, tests and image scan on every PR; image pushed on merge |
+| GitOps deployment | Argo CD syncs the cluster with `main` ([argocd/README.md](argocd/README.md)) |
 | Auto-healing | Planned |
 | Disaster recovery | Planned |
 | Chaos engineering | Planned |
@@ -46,8 +47,8 @@ docker push mathdev7/resilioops-backend:4.0
 kubectl apply -f kubernetes/namespace.yaml
 kubectl create secret generic postgres-credentials -n resilioops --from-env-file=.env
 
-# Everything else
-kubectl apply -R -f kubernetes/
+# Everything else (or let Argo CD do it: see argocd/README.md)
+kubectl apply -k kubernetes/
 kubectl get pods -n resilioops
 curl http://localhost:32466/   # NodePort; with kind you may need: kubectl port-forward -n resilioops svc/backend 5000:5000
 ```
@@ -57,11 +58,30 @@ change it inside PostgreSQL as well as in the Secret.
 
 `backend-ingress.yml` is optional and needs an ingress controller.
 
+## Tests
+
+The tests need PostgreSQL and Redis. With the Compose stack running:
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+POSTGRES_DB=resilioops_db POSTGRES_PASSWORD=<your .env password> pytest -q
+ruff check . && ruff format --check .
+```
+
+CI runs the same checks on every pull request.
+
+## Releases
+
+Push a tag such as `v4.1.0`. CI publishes the image `mathdev7/resilioops-backend:4.1.0`
+and Argo CD deploys it. Every merge to `main` also publishes `sha-<commit>` and `latest`.
+
 ## Project layout
 
 ```
 backend/       Flask API and Dockerfile
-kubernetes/    Namespace, backend, PostgreSQL and Redis manifests
+kubernetes/    Namespace, backend, PostgreSQL and Redis manifests (Kustomize)
+argocd/        Argo CD applications and setup guide
 monitoring/    ServiceMonitor, alert rules and monitoring setup guide
 alerts/        Alertmanager Helm values (Discord)
 ```

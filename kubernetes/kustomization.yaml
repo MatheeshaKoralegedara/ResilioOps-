@@ -1,0 +1,18 @@
+# Everything Argo CD deploys to the resilioops namespace.
+# CI updates newTag when a release tag (vX.Y.Z) is pushed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - backend/backend-deployment.yaml
+  - backend/backend-service.yaml
+  - postgres/postgres-pvc.yaml
+  - postgres/postgres-deployment.yaml
+  - postgres/postgres-service.yaml
+  - redis/redis-deployment.yaml
+  - redis/redis-service.yaml
+
+images:
+  - name: mathdev7/resilioops-backend
+    newTag: "4.0"
