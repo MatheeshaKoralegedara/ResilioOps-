@@ -6,6 +6,7 @@ Argo CD runs inside the cluster and keeps it in sync with the `main` branch:
 |---|---|---|
 | `resilioops` | `kubernetes/` | `resilioops` namespace |
 | `resilioops-monitoring` | `monitoring/*.yaml` | `monitoring` namespace |
+| `resilioops-healer` | `healer/deploy/` | `monitoring` namespace |
 
 Anything merged into `main` is applied within about 3 minutes. Manual changes made with
 `kubectl` are reverted (self-heal), so change the files in git instead.
@@ -29,7 +30,7 @@ before the first sync (see the main README and `monitoring/README.md`).
 kubectl get applications -n argocd
 ```
 
-Both should show `Synced` and `Healthy`.
+All should show `Synced` and `Healthy`.
 
 ## Web UI
 
@@ -47,8 +48,8 @@ git tag v4.1.0
 git push origin v4.1.0
 ```
 
-CI tests, scans and pushes `mathdev7/resilioops-backend:4.1.0`, then commits the new tag to
-`kubernetes/kustomization.yaml` on `main`. Argo CD sees that commit and rolls it out.
+CI tests, scans and pushes both images as `4.1.0`, then commits the new tag to
+`kubernetes/kustomization.yaml` and `healer/deploy/kustomization.yaml` on `main`. Argo CD sees that commit and rolls it out.
 
 ## Testing alerts with Argo CD running
 
