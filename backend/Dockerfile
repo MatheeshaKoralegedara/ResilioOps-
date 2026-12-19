@@ -16,7 +16,8 @@ RUN pip install --no-cache-dir -r requirements.txt \
 
 COPY app.py .
 
-RUN useradd --uid 10001 --no-create-home appuser
+# gunicorn keeps a control socket in the home folder, so the user needs one.
+RUN useradd --uid 10001 --create-home appuser
 USER 10001
 
 EXPOSE 5000
