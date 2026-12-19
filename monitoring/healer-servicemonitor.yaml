@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: resilioops-healer
+  namespace: monitoring
+  labels:
+    release: kube-stack  # Required: Prometheus ignores monitors without it
+spec:
+  selector:
+    matchLabels:
+      app: resilioops-healer
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

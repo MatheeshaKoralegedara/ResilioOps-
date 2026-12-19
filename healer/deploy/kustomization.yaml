@@ -1,0 +1,12 @@
+# Argo CD deploys this folder (application resilioops-healer).
+# CI updates newTag when a release tag (vX.Y.Z) is pushed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - rbac.yaml
+  - healer.yaml
+
+images:
+  - name: mathdev7/resilioops-healer
+    newTag: "latest"

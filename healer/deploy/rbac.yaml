@@ -1,0 +1,36 @@
+# The healer may only do what its rules need, and only in the resilioops namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: resilioops-healer
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: resilioops-healer
+  namespace: resilioops
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "patch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: resilioops-healer
+  namespace: resilioops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: resilioops-healer
+subjects:
+  - kind: ServiceAccount
+    name: resilioops-healer
+    namespace: monitoring

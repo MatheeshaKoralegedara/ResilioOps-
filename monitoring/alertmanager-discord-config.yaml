@@ -19,8 +19,28 @@ spec:
           - name: alertname
             value: Watchdog
             matchType: '='
+      # Alerts the auto-healer can act on. continue: they also go to Discord.
+      - receiver: healer
+        continue: true
+        groupBy: ['alertname', 'namespace', 'deployment', 'pod']
+        groupWait: 10s
+        groupInterval: 1m
+        repeatInterval: 10m
+        matchers:
+          - name: alertname
+            value: BackendDown|BackendPodDown|DeploymentUnavailable|HighMemoryUsage|KubePodCrashLooping
+            matchType: '=~'
+      - receiver: discord-notifications
+        matchers:
+          - name: alertname
+            value: '.+'
+            matchType: '=~'
   receivers:
     - name: 'null'
+    - name: healer
+      webhookConfigs:
+        - url: http://resilioops-healer.monitoring.svc:8080/alerts
+          sendResolved: false
     - name: discord-notifications
       discordConfigs:
         - apiURL:

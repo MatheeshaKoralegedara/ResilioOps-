@@ -12,7 +12,7 @@ and chaos engineering.
 | Monitoring and Discord alerts | Done ([monitoring/README.md](monitoring/README.md)) |
 | CI/CD | Lint, tests and image scan on every PR; image pushed on merge |
 | GitOps deployment | Argo CD syncs the cluster with `main` ([argocd/README.md](argocd/README.md)) |
-| Auto-healing | Planned |
+| Auto-healing | Done ([healer/README.md](healer/README.md)) |
 | Disaster recovery | Planned |
 | Chaos engineering | Planned |
 
@@ -69,12 +69,13 @@ POSTGRES_DB=resilioops_db POSTGRES_PASSWORD=<your .env password> pytest -q
 ruff check . && ruff format --check .
 ```
 
-CI runs the same checks on every pull request.
+CI runs the same checks on every pull request, for the backend and the healer, and
+deploys everything to a throwaway kind cluster as a smoke test.
 
 ## Releases
 
-Push a tag such as `v4.1.0`. CI publishes the image `mathdev7/resilioops-backend:4.1.0`
-and Argo CD deploys it. Every merge to `main` also publishes `sha-<commit>` and `latest`.
+Push a tag such as `v4.2.0`. CI publishes `mathdev7/resilioops-backend:4.2.0` and
+`mathdev7/resilioops-healer:4.2.0`, and Argo CD deploys them. Every merge to `main` also publishes `sha-<commit>` and `latest`.
 
 ## Project layout
 
@@ -82,6 +83,7 @@ and Argo CD deploys it. Every merge to `main` also publishes `sha-<commit>` and 
 backend/       Flask API and Dockerfile
 kubernetes/    Namespace, backend, PostgreSQL and Redis manifests (Kustomize)
 argocd/        Argo CD applications and setup guide
+healer/        Auto-healer service and its Kubernetes files
 monitoring/    ServiceMonitor, alert rules and monitoring setup guide
 alerts/        Alertmanager Helm values (Discord)
 ```
