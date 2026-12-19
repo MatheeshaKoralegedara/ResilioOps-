@@ -18,6 +18,10 @@ spec:
         app: backend
 
     spec:
+      # Kubernetes would otherwise set REDIS_PORT=tcp://<ip>:6379 (from the redis
+      # Service), which clashes with the app's own REDIS_PORT setting.
+      enableServiceLinks: false
+
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
