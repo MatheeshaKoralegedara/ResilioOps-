@@ -15,4 +15,4 @@ resources:
 
 images:
   - name: mathdev7/resilioops-backend
-    newTag: "4.1.0"
+    newTag: "4.2.0"

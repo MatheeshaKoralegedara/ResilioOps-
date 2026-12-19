@@ -9,4 +9,4 @@ resources:
 
 images:
   - name: mathdev7/resilioops-healer
-    newTag: "latest"
+    newTag: "4.2.0"
