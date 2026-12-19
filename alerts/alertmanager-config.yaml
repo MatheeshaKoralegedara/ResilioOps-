@@ -7,3 +7,14 @@ alertmanager:
       name: discord
       global:
         resolveTimeout: 5m
+
+# kind runs these control-plane parts where Prometheus cannot scrape them, so
+# their checks only produce false TargetDown/etcd/...Down alerts. Skip them.
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
