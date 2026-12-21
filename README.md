@@ -14,7 +14,7 @@ and chaos engineering.
 | GitOps deployment | Argo CD syncs the cluster with `main` ([argocd/README.md](argocd/README.md)) |
 | Auto-healing | Done ([healer/README.md](healer/README.md)) |
 | Disaster recovery | Done ([dr/README.md](dr/README.md)) |
-| Chaos engineering | Planned |
+| Chaos engineering | Done ([chaos/README.md](chaos/README.md)) |
 
 ## Backend endpoints
 
@@ -70,8 +70,9 @@ ruff check . && ruff format --check .
 ```
 
 CI runs the same checks on every pull request, for the backend and the healer, and
-deploys everything to a throwaway kind cluster as a smoke test, including a disaster
-recovery drill (backup, delete the database, restore, compare).
+deploys everything to a throwaway kind cluster as a smoke test, including chaos experiments
+(pod loss, Redis freeze, PostgreSQL outage under traffic) and a disaster recovery drill
+(backup, delete the database, restore, compare).
 
 ## Releases
 
@@ -86,6 +87,7 @@ kubernetes/    Namespace, backend, PostgreSQL, Redis and backup manifests (Kusto
 argocd/        Argo CD applications and setup guide
 healer/        Auto-healer service and its Kubernetes files
 dr/            Backup and restore scripts, rebuild runbook
+chaos/         Chaos experiments and their results
 monitoring/    ServiceMonitor, alert rules and monitoring setup guide
 alerts/        Alertmanager Helm values (Discord)
 ```
