@@ -13,7 +13,7 @@ and chaos engineering.
 | CI/CD | Lint, tests and image scan on every PR; image pushed on merge |
 | GitOps deployment | Argo CD syncs the cluster with `main` ([argocd/README.md](argocd/README.md)) |
 | Auto-healing | Done ([healer/README.md](healer/README.md)) |
-| Disaster recovery | Planned |
+| Disaster recovery | Done ([dr/README.md](dr/README.md)) |
 | Chaos engineering | Planned |
 
 ## Backend endpoints
@@ -70,7 +70,8 @@ ruff check . && ruff format --check .
 ```
 
 CI runs the same checks on every pull request, for the backend and the healer, and
-deploys everything to a throwaway kind cluster as a smoke test.
+deploys everything to a throwaway kind cluster as a smoke test, including a disaster
+recovery drill (backup, delete the database, restore, compare).
 
 ## Releases
 
@@ -81,9 +82,10 @@ Push a tag such as `v4.2.0`. CI publishes `mathdev7/resilioops-backend:4.2.0` an
 
 ```
 backend/       Flask API and Dockerfile
-kubernetes/    Namespace, backend, PostgreSQL and Redis manifests (Kustomize)
+kubernetes/    Namespace, backend, PostgreSQL, Redis and backup manifests (Kustomize)
 argocd/        Argo CD applications and setup guide
 healer/        Auto-healer service and its Kubernetes files
+dr/            Backup and restore scripts, rebuild runbook
 monitoring/    ServiceMonitor, alert rules and monitoring setup guide
 alerts/        Alertmanager Helm values (Discord)
 ```

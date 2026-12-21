@@ -92,10 +92,40 @@ jobs:
           grep -q '"result":"done"' result.json
           kubectl get deploy redis -n resilioops -o jsonpath='{.spec.template.metadata.annotations}' | grep -q restartedAt
           kubectl rollout status deploy/redis -n resilioops --timeout=120s
+      - name: Disaster recovery drill (backup, lose the database, restore)
+        run: |
+          kubectl apply -f .github/ci/s3-test-server.yaml
+          kubectl wait -n resilioops --for=condition=available deploy/s3-test --timeout=120s
+          kubectl create secret generic backup-storage -n resilioops \
+            --from-literal=RCLONE_CONFIG_OFFSITE_TYPE=s3 \
+            --from-literal=RCLONE_CONFIG_OFFSITE_PROVIDER=Rclone \
+            --from-literal=RCLONE_CONFIG_OFFSITE_ENDPOINT=http://s3-test:8080 \
+            --from-literal=RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID=CIACCESSKEY0000001 \
+            --from-literal=RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY=ci-secret-key-0000000000000000000001 \
+            --from-literal=BACKUP_TARGET=offsite:backups/postgres
+          psql() { kubectl exec -n resilioops deploy/postgres -- psql -U postgres -d resilioops_db -tAc "$1"; }
+          psql "INSERT INTO visitors (message) SELECT 'ci-' || g FROM generate_series(1, 100) g"
+          BEFORE=$(psql "SELECT count(*) FROM visitors")
+          echo "Rows before: $BEFORE"
+
+          bash dr/backup-now.sh
+
+          echo "Disaster: delete PostgreSQL and its volume"
+          kubectl delete deploy/postgres pvc/postgres-data -n resilioops --wait
+          START=$(date +%s)
+          kubectl kustomize kubernetes | sed -E 's#(resilioops-backend):.*#\1:ci#' | kubectl apply -f -
+          kubectl wait -n resilioops --for=condition=available deploy/postgres --timeout=300s
+          bash dr/restore.sh
+          AFTER=$(psql "SELECT count(*) FROM visitors")
+          echo "Rows after restore: $AFTER"
+          test "$BEFORE" = "$AFTER"
+          echo "Recovery time (empty database to restored): $(( $(date +%s) - START ))s" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Show state on failure
         if: failure()
         run: |
           kubectl get pods -A
+          kubectl logs -n resilioops -l app=postgres-backup --all-containers --tail=30 || true
+          kubectl logs -n resilioops -l app=postgres-restore --all-containers --tail=30 || true
           kubectl logs -n resilioops deploy/backend --tail=50 || true
           kubectl logs -n monitoring deploy/resilioops-healer --tail=50 || true
 
