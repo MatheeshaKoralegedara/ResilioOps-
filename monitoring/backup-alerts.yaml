@@ -1,0 +1,39 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backup-alerts
+  namespace: monitoring
+  labels:
+    release: kube-stack  # Required: Prometheus ignores rules without it
+spec:
+  groups:
+    - name: backup.rules
+      rules:
+        # The last scheduled backup has not succeeded (or none ever has).
+        - alert: BackupFailed
+          expr: |
+            (
+              kube_cronjob_status_last_schedule_time{namespace="resilioops", cronjob="postgres-backup"}
+                > kube_cronjob_status_last_successful_time{namespace="resilioops", cronjob="postgres-backup"}
+            )
+            or
+            (
+              kube_cronjob_status_last_schedule_time{namespace="resilioops", cronjob="postgres-backup"}
+                unless kube_cronjob_status_last_successful_time{namespace="resilioops", cronjob="postgres-backup"}
+            )
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: Database backup failed
+            description: "The last PostgreSQL backup did not succeed. Check: kubectl logs -n resilioops job/<latest postgres-backup job> --all-containers"
+
+        - alert: BackupOverdue
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{namespace="resilioops", cronjob="postgres-backup"} > 8 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: No recent database backup
+            description: "The last successful PostgreSQL backup is {{ $value | humanizeDuration }} old (expected every 6 hours)."
