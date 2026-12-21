@@ -72,6 +72,14 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 5
 
+          # On delete, keep serving for 5s while the Service stops sending traffic here,
+          # then gunicorn finishes open requests. Without it the chaos test
+          # backend-pod-kill saw requests fail.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
