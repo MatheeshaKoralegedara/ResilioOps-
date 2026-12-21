@@ -92,6 +92,8 @@ jobs:
           grep -q '"result":"done"' result.json
           kubectl get deploy redis -n resilioops -o jsonpath='{.spec.template.metadata.annotations}' | grep -q restartedAt
           kubectl rollout status deploy/redis -n resilioops --timeout=120s
+      - name: Chaos experiments (pod loss, Redis freeze, PostgreSQL outage under traffic)
+        run: bash chaos/run.sh backend-pod-kill redis-freeze postgres-outage
       - name: Disaster recovery drill (backup, lose the database, restore)
         run: |
           kubectl apply -f .github/ci/s3-test-server.yaml
