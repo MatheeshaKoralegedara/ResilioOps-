@@ -75,3 +75,22 @@ kubectl port-forward -n monitoring svc/kube-stack-grafana 3000:80               
 kubectl port-forward -n monitoring svc/kube-stack-kube-prometheus-prometheus 9090:9090     # http://localhost:9090
 kubectl port-forward -n monitoring svc/kube-stack-kube-prometheus-alertmanager 9093:9093   # http://localhost:9093
 ```
+
+## 7. The ResilioOps dashboard
+
+In Grafana, open **Dashboards → ResilioOps overview**. It is the whole system on one page:
+
+| Row | Shows |
+|---|---|
+| Now | Backend pods ready, PostgreSQL, Redis and the auto-healer up or down, requests per second, error share, p95 response time, alerts firing |
+| Traffic | Requests by HTTP status, and response time (p50, p95, p99) |
+| Alerts and auto-healer | Warning and critical alerts firing now, and what the healer decided in the selected time range |
+| Backups | Time since the last good backup, time to the next one, and the recent backup runs |
+| Resources | CPU and memory of each pod as a share of its limit, and container restarts |
+
+The dashboard is the ConfigMap `dashboard-resilioops.yaml`, which Argo CD deploys and Grafana
+loads because of its `grafana_dashboard: "1"` label. Changes made in the Grafana UI are lost
+when Grafana restarts: to keep one, use **Export → Export as JSON** and replace the JSON in
+that file.
+
+Run `bash chaos/run.sh` with the dashboard open to watch an outage and the recovery happen.
