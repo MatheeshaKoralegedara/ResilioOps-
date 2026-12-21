@@ -12,6 +12,7 @@ resources:
   - postgres/postgres-service.yaml
   - redis/redis-deployment.yaml
   - redis/redis-service.yaml
+  - backup/backup-cronjob.yaml
 
 images:
   - name: mathdev7/resilioops-backend

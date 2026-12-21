@@ -1,0 +1,71 @@
+# Restores a backup into the running PostgreSQL. Not deployed by Argo CD:
+# run it with dr/restore.sh. BACKUP_FILE "latest" picks the newest backup.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgres-restore
+  namespace: resilioops
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app: postgres-restore
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+      volumes:
+        - name: work
+          emptyDir: {}
+      initContainers:
+        - name: download
+          image: rclone/rclone:1.76.1
+          envFrom:
+            - secretRef:
+                name: backup-storage
+          env:
+            - name: BACKUP_FILE
+              value: latest
+            - name: RCLONE_CONFIG
+              value: /work/rclone.conf
+            # Non-root user without a home folder: keep rclone files in /work
+            - name: HOME
+              value: /work
+          command:
+            - sh
+            - -ec
+            - |
+              if [ "$BACKUP_FILE" = latest ]; then
+                BACKUP_FILE="$(rclone lsf --files-only "$BACKUP_TARGET" | grep '\.dump$' | sort | tail -n 1)"
+              fi
+              [ -n "$BACKUP_FILE" ] || { echo "No backups found in $BACKUP_TARGET"; exit 1; }
+              rclone copyto "$BACKUP_TARGET/$BACKUP_FILE" /work/restore.dump
+              echo "$BACKUP_FILE" > /work/NAME
+              echo "Downloaded $BACKUP_FILE"
+          volumeMounts:
+            - name: work
+              mountPath: /work
+      containers:
+        - name: restore
+          image: postgres:15
+          envFrom:
+            - secretRef:
+                name: postgres-credentials
+          command:
+            - sh
+            - -ec
+            - |
+              export PGPASSWORD="$POSTGRES_PASSWORD"
+              pg_restore -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+                --clean --if-exists --no-owner --single-transaction /work/restore.dump
+              echo "Restored $(cat /work/NAME)"
+              psql -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc \
+                "SELECT 'visitors rows: ' || count(*) FROM visitors"
+          volumeMounts:
+            - name: work
+              mountPath: /work

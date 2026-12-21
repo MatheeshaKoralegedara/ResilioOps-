@@ -1,0 +1,86 @@
+# Dumps PostgreSQL every 6 hours and uploads the dump off-site with rclone.
+# Where it goes is set by the backup-storage Secret (see dr/README.md), so the
+# same job works with Backblaze B2, any S3 service, or a test server in CI.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: resilioops
+spec:
+  schedule: "0 */6 * * *"
+  # The laptop is often off at backup time: run the missed backup on startup.
+  startingDeadlineSeconds: 86400
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app: postgres-backup
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            fsGroup: 999
+          volumes:
+            - name: work
+              emptyDir: {}
+          initContainers:
+            - name: dump
+              image: postgres:15
+              envFrom:
+                - secretRef:
+                    name: postgres-credentials
+              command:
+                - sh
+                - -ec
+                - |
+                  FILE="resilioops-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  export PGPASSWORD="$POSTGRES_PASSWORD"
+                  pg_dump -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+                    --format=custom --no-owner --file="/work/$FILE"
+                  # Refuse to upload a dump that cannot be read back
+                  pg_restore --list "/work/$FILE" > /dev/null
+                  echo "$FILE" > /work/NAME
+                  echo "Created $FILE ($(du -h "/work/$FILE" | cut -f1))"
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: "1", memory: 256Mi}
+          containers:
+            - name: upload
+              image: rclone/rclone:1.76.1
+              envFrom:
+                - secretRef:
+                    name: backup-storage
+              env:
+                - name: RETENTION
+                  value: 14d
+                - name: RCLONE_CONFIG
+                  value: /work/rclone.conf
+                # Non-root user without a home folder: keep rclone files in /work
+                - name: HOME
+                  value: /work
+              command:
+                - sh
+                - -ec
+                - |
+                  FILE="$(cat /work/NAME)"
+                  rclone copyto "/work/$FILE" "$BACKUP_TARGET/$FILE"
+                  rclone delete --min-age "$RETENTION" "$BACKUP_TARGET"
+                  echo "Uploaded $FILE to $BACKUP_TARGET. Backups now stored:"
+                  rclone lsf "$BACKUP_TARGET"
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: "1", memory: 256Mi}
