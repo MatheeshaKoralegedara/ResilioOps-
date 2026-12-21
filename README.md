@@ -15,6 +15,7 @@ and chaos engineering.
 | Auto-healing | Done ([healer/README.md](healer/README.md)) |
 | Disaster recovery | Done ([dr/README.md](dr/README.md)) |
 | Chaos engineering | Done ([chaos/README.md](chaos/README.md)) |
+| Dashboard | Grafana "ResilioOps overview" ([monitoring/README.md](monitoring/README.md#7-the-resilioops-dashboard)) |
 
 ## Backend endpoints
 
@@ -88,6 +89,6 @@ argocd/        Argo CD applications and setup guide
 healer/        Auto-healer service and its Kubernetes files
 dr/            Backup and restore scripts, rebuild runbook
 chaos/         Chaos experiments and their results
-monitoring/    ServiceMonitor, alert rules and monitoring setup guide
+monitoring/    ServiceMonitors, alert rules, Grafana dashboard and setup guide
 alerts/        Alertmanager Helm values (Discord)
 ```
